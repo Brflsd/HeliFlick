@@ -11,7 +11,6 @@ import android.widget.TextView
 import androidx.core.content.ContextCompat
 import androidx.core.graphics.ColorUtils
 import helium314.keyboard.latin.R
-import helium314.keyboard.latin.SuggestedWords
 import helium314.keyboard.latin.common.ColorType
 import helium314.keyboard.latin.settings.Settings
 
@@ -75,19 +74,19 @@ object FleksyPreviewLine {
     /** Aperçu pendant la frappe : [mot tapé si corrigé]  correction/mot  [suivant]. */
     fun showSuggestions(suggestions: SuggestedWords) {
         if (FleksyCorrectionDisplay.state != null) return
-        if (suggestions.isEmpty || suggestions.isPunctuationSuggestions) return show(null, null, null)
+        if (suggestions.isEmpty() || suggestions is PunctuationSuggestions) return show(null, null, null)
         val words = LinkedHashSet<String>()
-        for (i in 0 until suggestions.size()) {
+        for (i in 0 until suggestions.size) {
             val w = suggestions.getWord(i)
             if (w.isNotEmpty()) words.add(w)
         }
-        val typed = suggestions.mTypedWordInfo?.mWord.orEmpty()
+        val typed = suggestions.typedWordInfo?.word.orEmpty()
         if (typed.isEmpty()) {
             // pas de mot en cours : prédictions du mot suivant
             val list = words.toList()
             return show(list.getOrNull(1), list.getOrNull(0), list.getOrNull(2))
         }
-        val main = if (suggestions.mWillAutoCorrect && suggestions.size() > 1) suggestions.getWord(1) else typed
+        val main = if (suggestions.willAutoCorrect && suggestions.size > 1) suggestions.getWord(1) else typed
         val next = words.firstOrNull { it != typed && it != main }
         show(if (main != typed) typed else null, main, next)
     }

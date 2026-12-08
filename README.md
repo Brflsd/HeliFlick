@@ -29,7 +29,7 @@ Vous utilisiez **Fleksy** et il n'est plus mis à jour depuis 2023 ? HeliFlick r
 | Geste | Effet |
 |---|---|
 | Glisser **à droite** sur les lettres | Espace (deux fois : point) |
-| Glisser **à gauche** sur les lettres | Effacer le mot précédent |
+| Glisser **à gauche** sur les lettres | Effacer le mot précédent (à droite juste après : le mot revient) |
 | Glisser **vers le bas** après un mot | Suggestion suivante |
 | Glisser **vers le haut** après un mot | Annuler la correction (mot tapé) |
 | Glisser **vers le haut** une 2ᵉ fois | Ajouter le mot au dictionnaire personnel (📖) |
@@ -42,6 +42,8 @@ Vous utilisiez **Fleksy** et il n'est plus mis à jour depuis 2023 ? HeliFlick r
 **Appui long** sur une lettre (½ s) : tout le clavier passe en **symboles** sous votre doigt ; glissez jusqu'au symbole voulu et relâchez. Gardez le doigt immobile ½ s de plus : les **lettres spéciales** de la lettre apparaissent (ç ć č, é è ê…).
 
 **Deuxième glissement à droite** après un mot : point puis espace.
+
+**Pas de faux gestes** : seul un glissement **rapide et droit** compte. Un doigt qui glisse lentement tape simplement la lettre. Effacer demande un glissement un peu plus long. Durée et distance se règlent dans *Gestes, barre d'outils et appui long*.
 
 Une **ligne d'aperçu** au-dessus des lettres montre à gauche ce que donne un glissement vers le haut (📖 : ajout au dictionnaire), au centre le mot retenu, à droite la suggestion suivante.
 

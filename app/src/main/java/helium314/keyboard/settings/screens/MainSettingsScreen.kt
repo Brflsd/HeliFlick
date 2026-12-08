@@ -83,8 +83,8 @@ fun MainSettingsScreen(
                     icon = R.drawable.ic_settings_appearance
                 ) { NextScreenIcon() }
                 Preference(
-                    name = "Barre d'outils et appui long",
-                    description = "Tailles de la barre et de la ligne d'aperçu, délais de l'appui long",
+                    name = "Gestes, barre d'outils et appui long",
+                    description = "Sensibilité des glissements, tailles de la barre et de la ligne d'aperçu, délais de l'appui long",
                     onClick = { SettingsDestination.navigateTo(SettingsDestination.FleksyToolbar) },
                     icon = R.drawable.ic_settings_toolbar
                 ) { NextScreenIcon() }

@@ -172,10 +172,13 @@ public final class PointerTracker implements PointerTrackerQueue.Element,
     private static boolean sInKeySwipe = false;
 
     // --- Gestes façon Fleksy ---
-    // distance minimale (dp) pour qu'un mouvement soit un geste et non une frappe
+    // distance minimale (dp) pour les glissements depuis Maj, effacer et ABC ;
+    // sur les lettres, distance et durée viennent de FleksySwipeSettings (réglables)
     private static final int sFleksySwipeThreshold = KtxKt.dpToPx(28, Resources.getSystem());
     // true si ce doigt a commencé sur une touche qui accepte les gestes Fleksy
     private boolean mFleksyEligible = false;
+    // true si le doigt a mis trop de temps à franchir la distance : ce toucher reste une frappe (pas de faux geste)
+    private boolean mFleksySwipeExpired = false;
     // direction du geste en cours (0 = aucun geste)
     private int mFleksyDirection = 0;
     // nombre de doigts en glissement vertical vers le haut / vers le bas (geste à deux pouces)
@@ -681,6 +684,7 @@ public final class PointerTracker implements PointerTrackerQueue.Element,
         }
         mFleksyEligible = false;
         mFleksyDirection = 0;
+        mFleksySwipeExpired = false;
         mShiftSwipeCandidate = false;
         mDeleteSwipeCandidate = false;
         mEmojiExitSwipeCandidate = false;
@@ -980,12 +984,25 @@ public final class PointerTracker implements PointerTrackerQueue.Element,
         return code > Constants.CODE_SPACE || (code == KeyCode.MULTIPLE_CODE_POINTS && key.getOutputText() != null);
     }
 
-    /** Direction du geste selon le déplacement depuis le point de départ, ou 0 si le mouvement est trop court. */
+    /** Direction du geste selon le déplacement depuis le point de départ, ou 0 si ce n'est pas (encore) un geste :
+     *  mouvement trop court (plus long exigé à gauche, pour effacer) ou trop en diagonale. */
     private static int fleksyDirectionFor(final int dX, final int dY) {
-        if (Math.max(abs(dX), abs(dY)) < sFleksySwipeThreshold) return 0;
-        if (abs(dX) >= abs(dY))
-            return dX > 0 ? KeyboardActionListener.FLEKSY_SWIPE_RIGHT : KeyboardActionListener.FLEKSY_SWIPE_LEFT;
+        final int adX = abs(dX);
+        final int adY = abs(dY);
+        if (adX >= adY) {
+            if (adX < FleksySwipeSettings.STRAIGHTNESS_RATIO * adY) return 0;
+            if (dX > 0)
+                return adX >= FleksySwipeSettings.getMinDistancePx() ? KeyboardActionListener.FLEKSY_SWIPE_RIGHT : 0;
+            return adX >= FleksySwipeSettings.getMinLeftDistancePx() ? KeyboardActionListener.FLEKSY_SWIPE_LEFT : 0;
+        }
+        if (adY < FleksySwipeSettings.STRAIGHTNESS_RATIO * adX) return 0;
+        if (adY < FleksySwipeSettings.getMinDistancePx()) return 0;
         return dY > 0 ? KeyboardActionListener.FLEKSY_SWIPE_DOWN : KeyboardActionListener.FLEKSY_SWIPE_UP;
+    }
+
+    /** true si le doigt est posé depuis plus longtemps que la durée maximale d'un glissement. */
+    private boolean isFleksySwipeTooSlow() {
+        return SystemClock.elapsedRealtime() - mStartTime > FleksySwipeSettings.getMaxDurationMs();
     }
 
     private static boolean isVerticalFleksyDirection(final int direction) {
@@ -1022,6 +1039,8 @@ public final class PointerTracker implements PointerTrackerQueue.Element,
         mFleksyDirection = 0;
         if (mIsTrackingForActionDisabled) return direction != 0;
         if (direction == 0) {
+            // toucher lent : c'est une frappe, même si le doigt a glissé
+            if (mFleksySwipeExpired || isFleksySwipeTooSlow()) return false;
             // geste très rapide : aucun événement de mouvement n'a dépassé le seuil avant le relâchement
             direction = fleksyDirectionFor(x - mStartX, y - mStartY);
             if (direction == 0) return false; // simple frappe
@@ -1305,11 +1324,16 @@ public final class PointerTracker implements PointerTrackerQueue.Element,
         }
 
         // Gestes Fleksy : tant que le doigt reste sous le seuil, on garde la touche de départ
-        // (pas de glissement vers une touche voisine) ; au-delà, c'est un geste.
+        // (pas de glissement vers une touche voisine) ; au-delà, c'est un geste,
+        // à condition que le seuil soit franchi assez vite (sinon le toucher reste une frappe).
         if (mFleksyEligible) {
-            if (mFleksyDirection == 0) {
-                final int direction = fleksyDirectionFor(x - mStartX, y - mStartY);
-                if (direction != 0) startFleksySwipe(direction);
+            if (mFleksyDirection == 0 && !mFleksySwipeExpired) {
+                if (isFleksySwipeTooSlow()) {
+                    mFleksySwipeExpired = true;
+                } else {
+                    final int direction = fleksyDirectionFor(x - mStartX, y - mStartY);
+                    if (direction != 0) startFleksySwipe(direction);
+                }
             }
             mLastX = x;
             mLastY = y;
@@ -1572,6 +1596,7 @@ public final class PointerTracker implements PointerTrackerQueue.Element,
         mPopupSourceKey = null;
         mFleksyEligible = false;
         mFleksyDirection = 0;
+        mFleksySwipeExpired = false;
         sTimerProxy.cancelKeyTimersOf(this);
         setReleasedKeyGraphics(mCurrentKey, true);
         resetKeySelectionByDraggingFinger();

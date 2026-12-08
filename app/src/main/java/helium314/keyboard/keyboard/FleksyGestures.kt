@@ -18,7 +18,7 @@ import kotlin.concurrent.thread
 /**
  * Gestes façon Fleksy, déclenchés par un glissement qui part d'une touche de caractère :
  *  - droite : espace (deux fois de suite : point, grâce au « double espace = point » de HeliBoard)
- *  - gauche : effacer le mot précédent
+ *  - gauche : effacer le mot précédent ; un glissement à droite juste après remet le mot effacé
  *  - bas / haut : suggestion suivante / précédente pour le dernier mot ;
  *    tout en haut se trouve le mot tapé (annule la correction), un haut de plus l'ajoute au dictionnaire
  *  - deux pouces vers le bas / le haut : cacher / afficher la rangée de la barre d'espace
@@ -45,6 +45,14 @@ class FleksyGestures(
     /** true si le mot tapé vient d'être ajouté au dictionnaire personnel */
     private var addedToDictionary = false
 
+    // --- annulation d'un effacement ---
+    /** textes effacés par les derniers glissements à gauche (le plus récent à la fin), pour les remettre en glissant à droite */
+    private val deletedTexts = ArrayList<DeletedText>()
+    /** true pendant le traitement d'un geste : les touches qu'il envoie ne vident pas [deletedTexts] */
+    private var inSwipe = false
+
+    private class DeletedText(val text: String, /** position du curseur juste après l'effacement */ val position: Int)
+
     init {
         // toucher le mot de gauche / droite de la barre = glisser vers le haut / le bas
         FleksyCorrectionDisplay.onTapPrevious = { cycleSuggestion(-1); haptic() }
@@ -52,12 +60,20 @@ class FleksyGestures(
     }
 
     fun onSwipe(direction: Int) {
-        when (direction) {
-            KeyboardActionListener.FLEKSY_SWIPE_RIGHT -> if (!replaceSpaceWithPeriod()) sendCode(Constants.CODE_SPACE)
-            KeyboardActionListener.FLEKSY_SWIPE_LEFT -> deleteWord()
-            KeyboardActionListener.FLEKSY_SWIPE_DOWN -> cycleSuggestion(+1)
-            KeyboardActionListener.FLEKSY_SWIPE_UP -> cycleSuggestion(-1)
-            else -> return
+        if (direction != KeyboardActionListener.FLEKSY_SWIPE_LEFT && direction != KeyboardActionListener.FLEKSY_SWIPE_RIGHT)
+            deletedTexts.clear()
+        inSwipe = true
+        try {
+            when (direction) {
+                KeyboardActionListener.FLEKSY_SWIPE_RIGHT ->
+                    if (!restoreDeletedText() && !replaceSpaceWithPeriod()) sendCode(Constants.CODE_SPACE)
+                KeyboardActionListener.FLEKSY_SWIPE_LEFT -> deleteWord()
+                KeyboardActionListener.FLEKSY_SWIPE_DOWN -> cycleSuggestion(+1)
+                KeyboardActionListener.FLEKSY_SWIPE_UP -> cycleSuggestion(-1)
+                else -> return
+            }
+        } finally {
+            inSwipe = false
         }
         haptic()
     }
@@ -92,6 +108,7 @@ class FleksyGestures(
     /** À appeler juste avant le traitement de chaque touche. */
     fun beforeCodeInput(code: Int): PendingCommit? {
         resetCycle()
+        if (!inSwipe) deletedTexts.clear() // une frappe après l'effacement : on ne le remettra plus
         if (code != Constants.CODE_SPACE || !inputLogic.isComposingWordForFleksy) return null
         val typed = inputLogic.typedWordForFleksy
         if (typed.isEmpty()) return null
@@ -240,24 +257,47 @@ class FleksyGestures(
 
     private fun deleteWord() {
         resetCycle()
-        if (!connection.hasSelection()) {
-            inputLogic.finishInput() // le mot en cours de saisie devient du texte normal, puis on l'efface
-            val before = connection.getTextBeforeCursor(MAX_WORD_LOOKBACK, 0)?.toString() ?: return
-            val count = charsToDelete(before)
-            if (count <= 0) return
-            val end = connection.expectedSelectionEnd
-            val start = end - count
-            if (start < 0) return
-            // on sélectionne puis on efface : HeliBoard met ainsi à jour majuscules, suggestions et annulation
-            connection.setSelection(start, end)
+        if (connection.hasSelection()) {
+            deletedTexts.clear() // une sélection effacée n'est pas remise
+            sendCode(KeyCode.DELETE)
+            return
         }
+        inputLogic.finishInput() // le mot en cours de saisie devient du texte normal, puis on l'efface
+        val before = connection.getTextBeforeCursor(MAX_WORD_LOOKBACK, 0)?.toString() ?: return
+        val count = charsToDelete(before)
+        if (count <= 0) return
+        val end = connection.expectedSelectionEnd
+        val start = end - count
+        if (start < 0) return
+        // on sélectionne puis on efface : HeliBoard met ainsi à jour majuscules, suggestions et annulation
+        connection.setSelection(start, end)
         sendCode(KeyCode.DELETE)
+        if (deletedTexts.size >= MAX_RESTORABLE) deletedTexts.removeAt(0)
+        deletedTexts.add(DeletedText(before.substring(before.length - count), start))
+    }
+
+    /** Glissement à droite juste après un effacement : remet le dernier texte effacé (faux geste rattrapé). */
+    private fun restoreDeletedText(): Boolean {
+        val last = deletedTexts.lastOrNull() ?: return false
+        deletedTexts.removeAt(deletedTexts.size - 1)
+        // le curseur a bougé depuis l'effacement : on ne remet rien, l'espace habituel s'applique
+        if (connection.hasSelection() || connection.expectedSelectionEnd != last.position) {
+            deletedTexts.clear()
+            return false
+        }
+        inputLogic.finishInput()
+        connection.beginBatchEdit()
+        connection.commitText(last.text, 1)
+        connection.endBatchEdit()
+        updateShiftState()
+        return true
     }
 
     companion object {
         private const val MAX_CANDIDATES = 8
         private const val TYPED_WORD_INDEX = 0
         private const val MAX_WORD_LOOKBACK = 100
+        private const val MAX_RESTORABLE = 10
         private const val PREF_HIDE_SPACE_ROW = "fleksy_hide_space_row"
 
         @Volatile

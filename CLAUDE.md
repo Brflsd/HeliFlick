@@ -29,8 +29,9 @@ Toutes les modifications sont commentées en français (« Fleksy » / « HeliFl
 
 | Fichier | Rôle |
 |---|---|
-| `keyboard/PointerTracker.java` | Toute la détection tactile. Gestes sur les lettres : seuil `sFleksySwipeThreshold` = 28 dp, **sans limite de temps**. Gestes à deux pouces. Maj ↑ = emojis, Maj → = symboles (ou retour aux lettres). Effacer ↑ = Entrée/saut de ligne. ABC ↑ dans les emojis = lettres. Appui long en 2 temps (`startFleksySymbols` / `showFleksyAccents`). Changement de lettre pendant l'appui long, seulement sur la même rangée (`maybeSwitchPopupKey`). Doigt bloqué dans le panneau (`clampToPopupX/Y`). |
-| `keyboard/FleksyGestures.kt` | Actions : espace, point au 2e glissement à droite, effacer le mot, parcours des corrections (haut = mot tapé puis ajout au dictionnaire, bas = suivante), masquer/afficher la rangée d'espace. Respecte le mode incognito. |
+| `keyboard/PointerTracker.java` | Toute la détection tactile. Gestes sur les lettres : distance et durée réglables (`FleksySwipeSettings.kt` : 28 dp, ×1,4 à gauche, < 300 ms, axe principal ≥ 1,5 × l'autre) ; un toucher trop lent reste une frappe (`mFleksySwipeExpired`). `sFleksySwipeThreshold` (28 dp fixes) ne sert plus qu'à Maj, effacer et ABC. Gestes à deux pouces. Maj ↑ = emojis, Maj → = symboles (ou retour aux lettres). Effacer ↑ = Entrée/saut de ligne. ABC ↑ dans les emojis = lettres. Appui long en 2 temps (`startFleksySymbols` / `showFleksyAccents`). Changement de lettre pendant l'appui long, seulement sur la même rangée (`maybeSwitchPopupKey`). Doigt bloqué dans le panneau (`clampToPopupX/Y`). |
+| `keyboard/FleksySwipeSettings.kt` | Durée maximale et distance minimale des gestes sur les lettres (réglages, valeurs mémorisées pour `PointerTracker`). |
+| `keyboard/FleksyGestures.kt` | Actions : espace, point au 2e glissement à droite, effacer le mot (glisser à droite juste après le remet, pile de 10), parcours des corrections (haut = mot tapé puis ajout au dictionnaire, bas = suivante), masquer/afficher la rangée d'espace. Respecte le mode incognito. |
 | `keyboard/KeyboardActionListener(.java, Impl.kt)` | Points d'entrée `onFleksySwipe`, `onFleksyTwoFingerSwipe`, `onFleksyNewlineOrEnter` (suit l'action IME du champ). |
 | `keyboard/FleksyColors.kt` + `KeyboardView.java` | Couleur unie du clavier et teinte de la rangée du milieu, dessinées en bandes, sans fond de touche sauf à l'appui. |
 | `keyboard/internal/keyboard_parser/KeyboardParser.kt` | Rangées étirées sur toute la largeur. Suppression de la rangée d'espace et de la touche espace dans les emojis quand elle est masquée. |
@@ -60,11 +61,9 @@ Steven signale **des erreurs de frappe** qui le gênent. Un retour ergonomique a
 7. **Option de fines séparations** entre les touches (hypothèse, pas d'étude solide).
 8. **Journal de diagnostic local** : effacements juste après une frappe, gestes annulés, bascules en symboles. Aucun envoi de données.
 
-**Question en attente** : quelles erreurs Steven voit-il le plus ?
-- (a) une lettre voisine à la place de la bonne ;
-- (b) des espaces ou mots effacés sans le vouloir ;
-- (c) des symboles qui apparaissent quand il tape lentement ;
-- (d) des mots corrigés dans la mauvaise langue.
+**Réponse de Steven (8.12.2026)** : surtout (a) une lettre voisine à la place de la bonne, et (b) des espaces ou mots effacés sans le vouloir.
+- (b) traité : glissement rapide et droit uniquement, seuil plus grand à gauche, réglages durée/distance, annulation de l'effacement par un glissement à droite. **À faire tester par Steven.**
+- (a) à suivre : piste 3 (hauteur du clavier, déjà réglable dans Apparence de HeliBoard) et piste 4 (décalage vertical du toucher, voir `verticalCorrection` dans `MainKeyboardView`).
 
 ## Règles à respecter
 - Aucune permission Internet. Rien ne doit sortir du téléphone.

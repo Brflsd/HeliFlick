@@ -34,6 +34,7 @@ import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import helium314.keyboard.keyboard.FleksyColors
+import helium314.keyboard.keyboard.FleksySwipeSettings
 import helium314.keyboard.latin.suggestions.FleksyToolbarSizes
 import helium314.keyboard.latin.utils.BackButton
 import helium314.keyboard.latin.utils.prefs
@@ -42,7 +43,7 @@ import helium314.keyboard.latin.settings.Settings
 import androidx.core.content.edit
 import kotlin.math.roundToInt
 
-/** Taille de la barre d'outils et du texte des suggestions, avec aperçu. */
+/** Sensibilité des gestes, taille de la barre d'outils et du texte des suggestions (avec aperçu), délais de l'appui long. */
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun FleksyToolbarScreen(onClickBack: () -> Unit) {
@@ -54,11 +55,13 @@ fun FleksyToolbarScreen(onClickBack: () -> Unit) {
     var symbolsDelay by remember { mutableFloatStateOf(
         prefs.getInt(Settings.PREF_KEY_LONGPRESS_TIMEOUT, Defaults.PREF_KEY_LONGPRESS_TIMEOUT).toFloat()) }
     var accentDelay by remember { mutableFloatStateOf(FleksyToolbarSizes.accentDelay(ctx).toFloat()) }
+    var swipeDuration by remember { mutableFloatStateOf(FleksySwipeSettings.maxDuration(ctx).toFloat()) }
+    var swipeDistance by remember { mutableFloatStateOf(FleksySwipeSettings.minDistance(ctx).toFloat()) }
     val barColor = Color(FleksyColors.baseColor(ctx) ?: 0xFF2B2B2B.toInt())
 
     Scaffold(
         contentWindowInsets = WindowInsets.safeDrawing,
-        topBar = { TopAppBar(title = { Text("Barre d'outils et appui long") }, navigationIcon = { BackButton(onClickBack) }) }
+        topBar = { TopAppBar(title = { Text("Gestes, barre d'outils et appui long") }, navigationIcon = { BackButton(onClickBack) }) }
     ) { innerPadding ->
         Column(Modifier.padding(innerPadding).verticalScroll(rememberScrollState()).padding(horizontal = 16.dp)) {
             KeyboardTestField()
@@ -88,6 +91,40 @@ fun FleksyToolbarScreen(onClickBack: () -> Unit) {
             )
 
             Spacer(Modifier.height(24.dp))
+            Text("Gestes sur les lettres", style = MaterialTheme.typography.titleLarge)
+            Spacer(Modifier.height(8.dp))
+            Text("Durée maximale d'un glissement : ${swipeDuration.roundToInt()} ms", style = MaterialTheme.typography.titleMedium)
+            Slider(
+                value = swipeDuration,
+                onValueChange = { swipeDuration = (it / 25f).roundToInt() * 25f },
+                onValueChangeFinished = { FleksySwipeSettings.setMaxDuration(ctx, swipeDuration.roundToInt()) },
+                valueRange = FleksySwipeSettings.MAX_DURATION_MIN.toFloat()..FleksySwipeSettings.MAX_DURATION_MAX.toFloat(),
+            )
+            Text(
+                "Un doigt qui glisse plus lentement tape la lettre au lieu de faire un espace ou d'effacer. " +
+                    "Plus bas : moins de faux gestes, mais il faut glisser vite.",
+                style = MaterialTheme.typography.bodySmall,
+            )
+            Spacer(Modifier.height(8.dp))
+            Text(
+                "Distance minimale : ${swipeDistance.roundToInt()} dp " +
+                    "(effacer : ${(swipeDistance * FleksySwipeSettings.LEFT_DISTANCE_FACTOR).roundToInt()} dp)",
+                style = MaterialTheme.typography.titleMedium,
+            )
+            Slider(
+                value = swipeDistance,
+                onValueChange = { swipeDistance = it.roundToInt().toFloat() },
+                onValueChangeFinished = { FleksySwipeSettings.setMinDistance(ctx, swipeDistance.roundToInt()) },
+                valueRange = FleksySwipeSettings.MIN_DISTANCE_MIN.toFloat()..FleksySwipeSettings.MIN_DISTANCE_MAX.toFloat(),
+            )
+            Text(
+                "Glisser à droite juste après un effacement remet le mot effacé.",
+                style = MaterialTheme.typography.bodySmall,
+            )
+
+            Spacer(Modifier.height(24.dp))
+            Text("Barre d'outils", style = MaterialTheme.typography.titleLarge)
+            Spacer(Modifier.height(8.dp))
             Text("Hauteur de la barre : ${(height * 100).roundToInt()} %", style = MaterialTheme.typography.titleMedium)
             Slider(
                 value = height,
@@ -146,6 +183,10 @@ fun FleksyToolbarScreen(onClickBack: () -> Unit) {
                 preview = FleksyToolbarSizes.PREVIEW_HEIGHT_DEFAULT.toFloat()
                 symbolsDelay = Defaults.PREF_KEY_LONGPRESS_TIMEOUT.toFloat()
                 accentDelay = FleksyToolbarSizes.ACCENT_DELAY_DEFAULT.toFloat()
+                swipeDuration = FleksySwipeSettings.MAX_DURATION_DEFAULT.toFloat()
+                swipeDistance = FleksySwipeSettings.MIN_DISTANCE_DEFAULT.toFloat()
+                FleksySwipeSettings.setMaxDuration(ctx, FleksySwipeSettings.MAX_DURATION_DEFAULT)
+                FleksySwipeSettings.setMinDistance(ctx, FleksySwipeSettings.MIN_DISTANCE_DEFAULT)
                 FleksyToolbarSizes.setHeightScale(ctx, 1f)
                 FleksyToolbarSizes.setTextScale(ctx, 1f)
                 FleksyToolbarSizes.setPreviewHeight(ctx, FleksyToolbarSizes.PREVIEW_HEIGHT_DEFAULT)
@@ -154,7 +195,7 @@ fun FleksyToolbarScreen(onClickBack: () -> Unit) {
             }) { Text("Valeurs par défaut") }
             Spacer(Modifier.height(8.dp))
             Text(
-                "Les tailles s'appliquent la prochaine fois que le clavier s'affiche ; les délais, immédiatement.",
+                "Les tailles s'appliquent la prochaine fois que le clavier s'affiche ; les délais et les gestes, immédiatement.",
                 style = MaterialTheme.typography.bodySmall,
             )
             Spacer(Modifier.height(32.dp))

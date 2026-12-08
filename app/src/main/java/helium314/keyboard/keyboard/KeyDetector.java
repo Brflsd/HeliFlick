@@ -16,6 +16,8 @@ public class KeyDetector {
     private Keyboard mKeyboard;
     private int mCorrectionX;
     private int mCorrectionY;
+    // HeliFlick : correction personnelle du décalage horizontal du doigt (calibration), clavier principal seulement
+    private boolean mTouchCalibrationEnabled = false;
 
     public KeyDetector() {
         this(0.0f /* keyHysteresisDistance */, 0.0f /* keyHysteresisDistanceForSlidingModifier */);
@@ -52,7 +54,23 @@ public class KeyDetector {
     }
 
     public int getTouchX(final int x) {
+        return calibrateX(x) + mCorrectionX;
+    }
+
+    /** HeliFlick : active la correction du décalage du doigt mesurée par la calibration. */
+    public void enableTouchCalibration() {
+        mTouchCalibrationEnabled = true;
+    }
+
+    /** HeliFlick : position dans le clavier sans la correction de calibration (pour mesurer le décalage). */
+    public int getRawTouchX(final int x) {
         return x + mCorrectionX;
+    }
+
+    /** HeliFlick : retire de x le décalage habituel du doigt à cet endroit du clavier. */
+    private int calibrateX(final int x) {
+        if (!mTouchCalibrationEnabled || mKeyboard == null) return x;
+        return x - Math.round(FleksyTouchCalibration.biasPx(x + mCorrectionX, mKeyboard.mOccupiedWidth));
     }
 
     // TODO: Remove vertical correction.

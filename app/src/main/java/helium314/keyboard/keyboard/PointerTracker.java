@@ -358,6 +358,11 @@ public final class PointerTracker implements PointerTrackerQueue.Element,
         if (ignoreModifierKey) {
             return;
         }
+        // HeliFlick : pendant la calibration, on mesure où tombe chaque lettre tapée (position sans correction)
+        if (!isKeyRepeat && FleksyTouchCalibration.isRecording() && Constants.isValidCoordinate(x)
+                && mKeyboard.mId.getElement().isAlphabet() && Character.isLetter(code)) {
+            FleksyTouchCalibration.onLetterTap(mKeyDetector.getRawTouchX(x), mKeyboard);
+        }
         // Even if the key is disabled, it should respond if it is in the altCodeWhileTyping state.
         if (key.isEnabled() || altersCode) {
             sTypingTimeRecorder.onCodeInput(code, eventTime);

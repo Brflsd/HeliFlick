@@ -34,6 +34,7 @@ object FleksyPreviewLine {
         container.removeAllViews()
         FleksyToolbarSizes.accentDelay(container.context) // met à jour le délai mémorisé
         helium314.keyboard.keyboard.FleksySwipeSettings.load(container.context) // durée et distance des gestes
+        helium314.keyboard.keyboard.FleksyTouchCalibration.load(container.context) // décalage du doigt
         val heightDp = FleksyToolbarSizes.previewHeight(container.context)
         isHidden = heightDp == 0
         val colors = Settings.getValues().mColors

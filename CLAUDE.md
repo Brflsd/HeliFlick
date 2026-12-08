@@ -31,6 +31,7 @@ Toutes les modifications sont commentées en français (« Fleksy » / « HeliFl
 |---|---|
 | `keyboard/PointerTracker.java` | Toute la détection tactile. Gestes sur les lettres : distance et durée réglables (`FleksySwipeSettings.kt` : 28 dp, ×1,4 à gauche, < 300 ms, axe principal ≥ 1,5 × l'autre) ; un toucher trop lent reste une frappe (`mFleksySwipeExpired`). `sFleksySwipeThreshold` (28 dp fixes) ne sert plus qu'à Maj, effacer et ABC. Gestes à deux pouces. Maj ↑ = emojis, Maj → = symboles (ou retour aux lettres). Effacer ↑ = Entrée/saut de ligne. ABC ↑ dans les emojis = lettres. Appui long en 2 temps (`startFleksySymbols` / `showFleksyAccents`). Changement de lettre pendant l'appui long, seulement sur la même rangée (`maybeSwitchPopupKey`). Doigt bloqué dans le panneau (`clampToPopupX/Y`). |
 | `keyboard/FleksySwipeSettings.kt` | Durée maximale et distance minimale des gestes sur les lettres (réglages, valeurs mémorisées pour `PointerTracker`). |
+| `keyboard/FleksyTouchCalibration.kt` + `KeyDetector.java` | Calibration du décalage horizontal du doigt : médiane de l'écart toucher / centre de la lettre attendue, pour chaque moitié du clavier (pouce gauche / droit), transition linéaire entre 25 % et 75 % de la largeur, ±12 dp max. Appliquée dans `KeyDetector.getTouchX` (clavier principal seulement, donc aussi aux coordonnées transmises à l'autocorrection). Touchers enregistrés depuis `PointerTracker.callListenerOnCodeInput` (position brute), espace / effacer signalés par `KeyboardActionListenerImpl`. Écran : `settings/screens/FleksyCalibrationScreen.kt` (32 mots, 25 touchers min. par côté, affiche les erreurs avant / après correction). |
 | `keyboard/FleksyGestures.kt` | Actions : espace, point au 2e glissement à droite, effacer le mot (glisser à droite juste après le remet, pile de 10), parcours des corrections (haut = mot tapé puis ajout au dictionnaire, bas = suivante), masquer/afficher la rangée d'espace. Respecte le mode incognito. |
 | `keyboard/KeyboardActionListener(.java, Impl.kt)` | Points d'entrée `onFleksySwipe`, `onFleksyTwoFingerSwipe`, `onFleksyNewlineOrEnter` (suit l'action IME du champ). |
 | `keyboard/FleksyColors.kt` + `KeyboardView.java` | Couleur unie du clavier et teinte de la rangée du milieu, dessinées en bandes, sans fond de touche sauf à l'appui. |
@@ -44,7 +45,7 @@ Toutes les modifications sont commentées en français (« Fleksy » / « HeliFl
 | `latin/settings/Defaults.kt` | Valeurs par défaut HeliFlick : appui long 500 ms, barre d'outils affichée automatiquement, toujours afficher les suggestions, correction automatique avancée. |
 
 ## État actuel et prochaines étapes
-Dernière version publiée : **1.2542** (correction et suggestions aussi dans les barres de recherche ; le widget Brave est à confirmer par Steven).
+Dernière version publiée : **1.2544** (moins de faux gestes). Les issues du dépôt sont activées (8.12.2026) pour que la synchronisation HeliBoard puisse signaler ses conflits ; **la fusion HeliBoard échoue depuis novembre 2026** (conflits README, build.gradle.kts, LatinIME, SettingsValues, main_keyboard_frame.xml ; KeyboardSwitcher.java supprimé en amont) : à faire à la main.
 
 Steven signale **des erreurs de frappe** qui le gênent. Un retour ergonomique a été rédigé à partir d'études (Palin 2019, Henze 2011, Azenkot & Zhai 2012, Gunawardana 2010, Hoggan 2008, Material 48 dp). Priorités proposées :
 1. **Faux gestes** : un toucher lent est pris pour un glissement (espace, ou mot effacé).
@@ -63,7 +64,7 @@ Steven signale **des erreurs de frappe** qui le gênent. Un retour ergonomique a
 
 **Réponse de Steven (8.12.2026)** : surtout (a) une lettre voisine à la place de la bonne, et (b) des espaces ou mots effacés sans le vouloir.
 - (b) traité : glissement rapide et droit uniquement, seuil plus grand à gauche, réglages durée/distance, annulation de l'effacement par un glissement à droite. **À faire tester par Steven.**
-- (a) à suivre : piste 3 (hauteur du clavier, déjà réglable dans Apparence de HeliBoard) et piste 4 (décalage vertical du toucher, voir `verticalCorrection` dans `MainKeyboardView`).
+- (a) précisé par Steven : surtout **la lettre à côté sur la même rangée**. Traité par la calibration horizontale (piste 4). **À faire tester** : si la mesure ne montre pas de décalage net, essayer le décalage classique des rangées (rangée du milieu étirée à 9 touches dans `KeyboardParser`) ou de fines séparations.
 
 ## Règles à respecter
 - Aucune permission Internet. Rien ne doit sortir du téléphone.

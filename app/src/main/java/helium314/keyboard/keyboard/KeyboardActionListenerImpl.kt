@@ -120,12 +120,19 @@ class KeyboardActionListenerImpl(private val latinIME: LatinIME, private val inp
     }
 
     override fun onCodeInput(primaryCode: Int, x: Int, y: Int, isKeyRepeat: Boolean) {
+        // calibration du toucher : un espace termine le mot, un effacement le fait recommencer
+        if (primaryCode == Constants.CODE_SPACE) FleksyTouchCalibration.onSeparator()
+        else if (primaryCode == KeyCode.DELETE) FleksyTouchCalibration.onReset()
         val pendingFleksyCommit = fleksyGestures.beforeCodeInput(primaryCode)
         onCodeInputInternal(primaryCode, x, y, isKeyRepeat)
         fleksyGestures.afterCodeInput(pendingFleksyCommit)
     }
 
-    override fun onFleksySwipe(direction: Int) = fleksyGestures.onSwipe(direction)
+    override fun onFleksySwipe(direction: Int) {
+        if (direction == KeyboardActionListener.FLEKSY_SWIPE_RIGHT) FleksyTouchCalibration.onSeparator()
+        else if (direction == KeyboardActionListener.FLEKSY_SWIPE_LEFT) FleksyTouchCalibration.onReset()
+        fleksyGestures.onSwipe(direction)
+    }
 
     override fun onFleksyTwoFingerSwipe(direction: Int) = fleksyGestures.onTwoFingerSwipe(direction)
 

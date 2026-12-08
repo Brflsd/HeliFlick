@@ -47,6 +47,8 @@ Vous utilisiez **Fleksy** et il n'est plus mis à jour depuis 2023 ? HeliFlick r
 
 Une **ligne d'aperçu** au-dessus des lettres montre à gauche ce que donne un glissement vers le haut (📖 : ajout au dictionnaire), au centre le mot retenu, à droite la suggestion suivante.
 
+**Calibration du toucher** : si vous tapez souvent la lettre voisine, l'écran *Calibration du toucher* vous fait taper quelques mots, mesure de combien chaque pouce touche à gauche ou à droite des lettres, et corrige ce décalage. Tout reste sur le téléphone.
+
 **Personnalisation** : couleur du clavier et de la rangée du milieu, taille de la barre d'outils, raccourcis texte (adresse e-mail, téléphone…), QWERTY / QWERTZ / AZERTY.
 
 ## Installation

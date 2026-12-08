@@ -20,6 +20,7 @@ import helium314.keyboard.settings.screens.AboutScreen
 import helium314.keyboard.settings.screens.FleksyShortcutsScreen
 import helium314.keyboard.settings.screens.FleksyColorsScreen
 import helium314.keyboard.settings.screens.FleksyToolbarScreen
+import helium314.keyboard.settings.screens.FleksyCalibrationScreen
 import helium314.keyboard.settings.screens.AdvancedSettingsScreen
 import helium314.keyboard.settings.screens.AppearanceScreen
 import helium314.keyboard.settings.screens.ColorsScreen
@@ -145,6 +146,12 @@ fun SettingsNavHost(
                 goBack()
             })
         }
+        composable(SettingsDestination.FleksyCalibration) {
+            FleksyCalibrationScreen(onClickBack = {
+                SettingsDestination.navTarget.value = SettingsDestination.Settings
+                goBack()
+            })
+        }
         composable(SettingsDestination.FleksyColors) {
             FleksyColorsScreen(onClickBack = {
                 SettingsDestination.navTarget.value = SettingsDestination.Settings
@@ -188,6 +195,7 @@ object SettingsDestination {
     const val FleksyShortcuts = "fleksy_shortcuts"
     const val FleksyColors = "fleksy_colors"
     const val FleksyToolbar = "fleksy_toolbar"
+    const val FleksyCalibration = "fleksy_calibration"
     val navTarget = MutableStateFlow(Settings)
 
     private val navScope = CoroutineScope(Dispatchers.Default)

@@ -66,6 +66,10 @@ Steven signale **des erreurs de frappe** qui le gênent. Un retour ergonomique a
 **Réponse de Steven (8.12.2026)** : surtout (a) une lettre voisine à la place de la bonne, et (b) des espaces ou mots effacés sans le vouloir.
 - (b) traité : glissement rapide et droit uniquement, seuil plus grand à gauche, réglages durée/distance, annulation de l'effacement par un glissement à droite. **À faire tester par Steven.**
 - (a) précisé par Steven : surtout **la lettre à côté sur la même rangée**. Traité par la calibration horizontale (piste 4). **À faire tester** : si la mesure ne montre pas de décalage net, essayer le décalage classique des rangées (rangée du milieu étirée à 9 touches dans `KeyboardParser`) ou de fines séparations.
+  - **Résultat de la calibration (8.12.2026, 1.2545)** : pouce gauche 0,4 mm à droite, pouce droit 1,0 mm à gauche ; 16 touchers hors de la lettre sur 196 (~8 %), 18 avec la correction : **pas de biais régulier**, erreurs dispersées. Correction supprimée par Steven.
+  - Steven confirme que la **correction automatique rattrape** ces lettres voisines à l'espace : (a) n'est plus prioritaire.
+  - Observé pendant la calibration : « jard8n » — le pouce a touché le **8 de la barre des chiffres** (page par défaut) au-dessus du « i ». Piste si Steven voit souvent des chiffres dans ses mots : pendant la saisie d'un mot, un toucher en bas de la barre des chiffres = lettre en dessous, ou autre page par défaut.
+  - Idée non faite : afficher dans la calibration les paires de lettres confondues (« i → o : 4 fois »).
 
 ## Règles à respecter
 - Aucune permission Internet. Rien ne doit sortir du téléphone.

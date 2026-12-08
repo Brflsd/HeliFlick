@@ -38,6 +38,8 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import helium314.keyboard.keyboard.FleksyTouchCalibration
 import helium314.keyboard.latin.utils.BackButton
+import helium314.keyboard.settings.FleksyPalette
+import helium314.keyboard.settings.FleksySection
 import java.util.Locale
 import kotlin.math.abs
 
@@ -99,81 +101,84 @@ fun FleksyCalibrationScreen(onClickBack: () -> Unit) {
         topBar = { TopAppBar(title = { Text("Calibration du toucher") }, navigationIcon = { BackButton(onClickBack) }) }
     ) { innerPadding ->
         Column(Modifier.padding(innerPadding).verticalScroll(rememberScrollState()).padding(horizontal = 16.dp)) {
-            Text(
-                "Tapez chaque mot normalement, à deux pouces, sans chercher à être précis, puis glissez à droite " +
-                    "(ou tapez espace). Ne corrigez pas les fautes : elles font partie de la mesure. " +
-                    "Si vous vous trompez de nombre de lettres, effacez et recommencez le mot.",
-                style = MaterialTheme.typography.bodyMedium,
-            )
-            Spacer(Modifier.height(16.dp))
-
-            if (!finished) {
-                Text("Mot ${wordIndex + 1} sur ${CALIBRATION_WORDS.size}", style = MaterialTheme.typography.labelLarge)
-                LinearProgressIndicator(
-                    progress = { wordIndex.toFloat() / CALIBRATION_WORDS.size },
-                    modifier = Modifier.fillMaxWidth().padding(vertical = 8.dp),
-                )
+            FleksySection("📝", "Comment faire", FleksyPalette.general) {
                 Text(
-                    CALIBRATION_WORDS[wordIndex],
-                    fontSize = 32.sp, fontWeight = FontWeight.Bold,
-                    modifier = Modifier.padding(vertical = 8.dp),
+                    "Tapez chaque mot normalement, à deux pouces, sans chercher à être précis, puis glissez à droite " +
+                        "(ou tapez espace). Ne corrigez pas les fautes : elles font partie de la mesure. " +
+                        "Si vous vous trompez de nombre de lettres, effacez et recommencez le mot.",
+                    style = MaterialTheme.typography.bodyMedium,
                 )
-                OutlinedTextField(
-                    value = text,
-                    onValueChange = { text = it },
-                    label = { Text("Tapez le mot ici") },
-                    singleLine = true,
-                    keyboardOptions = KeyboardOptions(capitalization = KeyboardCapitalization.None, autoCorrectEnabled = false),
-                    modifier = Modifier.fillMaxWidth(),
-                )
-                message?.let {
-                    Spacer(Modifier.height(8.dp))
-                    Text(it, color = MaterialTheme.colorScheme.error, style = MaterialTheme.typography.bodyMedium)
-                }
-                Spacer(Modifier.height(8.dp))
-                Text("${samples.size} touchers mesurés", style = MaterialTheme.typography.bodySmall)
-                if (analysis?.isReliable == true) {
-                    Spacer(Modifier.height(8.dp))
-                    OutlinedButton(onClick = { finished = true }) { Text("Assez de mesures : voir le résultat") }
-                }
-            } else {
-                Text("Mesure terminée", style = MaterialTheme.typography.titleLarge)
             }
 
-            if (finished && analysis != null) {
-                Spacer(Modifier.height(16.dp))
-                ResultView(analysis)
-                Spacer(Modifier.height(16.dp))
-                if (analysis.isReliable) {
-                    Button(onClick = {
-                        FleksyTouchCalibration.save(ctx, analysis.leftDp, analysis.rightDp)
-                        applied = analysis.leftDp to analysis.rightDp
-                    }) { Text("Appliquer la correction") }
-                } else {
-                    Text(
-                        "Pas assez de touchers de chaque côté (${FleksyTouchCalibration.MIN_SAMPLES_PER_SIDE} minimum) : " +
-                            "recommencez la mesure.",
-                        style = MaterialTheme.typography.bodyMedium,
+            FleksySection("🎯", if (finished) "Résultat" else "Mesure", FleksyPalette.gestures) {
+                if (!finished) {
+                    Text("Mot ${wordIndex + 1} sur ${CALIBRATION_WORDS.size}", style = MaterialTheme.typography.labelLarge)
+                    LinearProgressIndicator(
+                        progress = { wordIndex.toFloat() / CALIBRATION_WORDS.size },
+                        modifier = Modifier.fillMaxWidth().padding(vertical = 8.dp),
                     )
+                    Text(
+                        CALIBRATION_WORDS[wordIndex],
+                        fontSize = 32.sp, fontWeight = FontWeight.Bold,
+                        modifier = Modifier.padding(vertical = 8.dp),
+                    )
+                    OutlinedTextField(
+                        value = text,
+                        onValueChange = { text = it },
+                        label = { Text("Tapez le mot ici") },
+                        singleLine = true,
+                        keyboardOptions = KeyboardOptions(capitalization = KeyboardCapitalization.None, autoCorrectEnabled = false),
+                        modifier = Modifier.fillMaxWidth(),
+                    )
+                    message?.let {
+                        Spacer(Modifier.height(8.dp))
+                        Text(it, color = MaterialTheme.colorScheme.error, style = MaterialTheme.typography.bodyMedium)
+                    }
+                    Spacer(Modifier.height(8.dp))
+                    Text("${samples.size} touchers mesurés", style = MaterialTheme.typography.bodySmall)
+                    if (analysis?.isReliable == true) {
+                        Spacer(Modifier.height(8.dp))
+                        OutlinedButton(onClick = { finished = true }) { Text("Assez de mesures : voir le résultat") }
+                    }
+                } else {
+                    Text("Mesure terminée", style = MaterialTheme.typography.titleLarge)
+                }
+
+                if (finished && analysis != null) {
+                    Spacer(Modifier.height(16.dp))
+                    ResultView(analysis)
+                    Spacer(Modifier.height(16.dp))
+                    if (analysis.isReliable) {
+                        Button(onClick = {
+                            FleksyTouchCalibration.save(ctx, analysis.leftDp, analysis.rightDp)
+                            applied = analysis.leftDp to analysis.rightDp
+                        }) { Text("Appliquer la correction") }
+                    } else {
+                        Text(
+                            "Pas assez de touchers de chaque côté (${FleksyTouchCalibration.MIN_SAMPLES_PER_SIDE} minimum) : " +
+                                "recommencez la mesure.",
+                            style = MaterialTheme.typography.bodyMedium,
+                        )
+                    }
                 }
             }
 
-            Spacer(Modifier.height(24.dp))
-            Text("Correction actuelle", style = MaterialTheme.typography.titleMedium)
-            Text(
-                if (applied.first == 0f && applied.second == 0f) "Aucune"
-                else "Pouce gauche : ${describe(ctx, applied.first)}\nPouce droit : ${describe(ctx, applied.second)}",
-                style = MaterialTheme.typography.bodyMedium,
-            )
-            Spacer(Modifier.height(8.dp))
-            Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                OutlinedButton(onClick = {
-                    samples.clear(); wordIndex = 0; finished = false; message = null; text = ""
-                }) { Text("Recommencer la mesure") }
-                if (applied.first != 0f || applied.second != 0f) OutlinedButton(onClick = {
-                    FleksyTouchCalibration.clear(ctx)
-                    applied = 0f to 0f
-                }) { Text("Supprimer") }
+            FleksySection("⚙️", "Correction actuelle", FleksyPalette.languages) {
+                Text(
+                    if (applied.first == 0f && applied.second == 0f) "Aucune"
+                    else "Pouce gauche : ${describe(ctx, applied.first)}\nPouce droit : ${describe(ctx, applied.second)}",
+                    style = MaterialTheme.typography.bodyMedium,
+                )
+                Spacer(Modifier.height(8.dp))
+                Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                    OutlinedButton(onClick = {
+                        samples.clear(); wordIndex = 0; finished = false; message = null; text = ""
+                    }) { Text("Recommencer la mesure") }
+                    if (applied.first != 0f || applied.second != 0f) OutlinedButton(onClick = {
+                        FleksyTouchCalibration.clear(ctx)
+                        applied = 0f to 0f
+                    }) { Text("Supprimer") }
+                }
             }
             Spacer(Modifier.height(8.dp))
             Text(

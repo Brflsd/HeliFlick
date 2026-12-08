@@ -35,6 +35,9 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import helium314.keyboard.keyboard.FleksyColors
 import helium314.keyboard.keyboard.FleksySwipeSettings
+import helium314.keyboard.settings.FleksyPalette
+import helium314.keyboard.settings.FleksySection
+import helium314.keyboard.settings.SectionGap
 import helium314.keyboard.latin.suggestions.FleksyToolbarSizes
 import helium314.keyboard.latin.utils.BackButton
 import helium314.keyboard.latin.utils.prefs
@@ -65,117 +68,112 @@ fun FleksyToolbarScreen(onClickBack: () -> Unit) {
     ) { innerPadding ->
         Column(Modifier.padding(innerPadding).verticalScroll(rememberScrollState()).padding(horizontal = 16.dp)) {
             KeyboardTestField()
-            // aperçu : la barre des chiffres
-            Row(
-                Modifier.fillMaxWidth().clip(RoundedCornerShape(8.dp)).background(barColor).height((40 * height).dp),
-                horizontalArrangement = Arrangement.SpaceEvenly,
-                verticalAlignment = Alignment.CenterVertically,
-            ) {
-                "1234567890".forEach { Text(it.toString(), color = Color.White, fontSize = (20 * text).sp) }
+            FleksySection("👆", "Gestes sur les lettres", FleksyPalette.gestures, "Espace, effacer, suggestions") {
+                Text("Durée maximale d'un glissement : ${swipeDuration.roundToInt()} ms", style = MaterialTheme.typography.titleMedium)
+                Slider(
+                    value = swipeDuration,
+                    onValueChange = { swipeDuration = (it / 25f).roundToInt() * 25f },
+                    onValueChangeFinished = { FleksySwipeSettings.setMaxDuration(ctx, swipeDuration.roundToInt()) },
+                    valueRange = FleksySwipeSettings.MAX_DURATION_MIN.toFloat()..FleksySwipeSettings.MAX_DURATION_MAX.toFloat(),
+                )
+                Text(
+                    "Un doigt qui glisse plus lentement tape la lettre au lieu de faire un espace ou d'effacer. " +
+                        "Plus bas : moins de faux gestes, mais il faut glisser vite.",
+                    style = MaterialTheme.typography.bodySmall,
+                )
+                Spacer(Modifier.height(8.dp))
+                Text(
+                    "Distance minimale : ${swipeDistance.roundToInt()} dp " +
+                        "(effacer : ${(swipeDistance * FleksySwipeSettings.LEFT_DISTANCE_FACTOR).roundToInt()} dp)",
+                    style = MaterialTheme.typography.titleMedium,
+                )
+                Slider(
+                    value = swipeDistance,
+                    onValueChange = { swipeDistance = it.roundToInt().toFloat() },
+                    onValueChangeFinished = { FleksySwipeSettings.setMinDistance(ctx, swipeDistance.roundToInt()) },
+                    valueRange = FleksySwipeSettings.MIN_DISTANCE_MIN.toFloat()..FleksySwipeSettings.MIN_DISTANCE_MAX.toFloat(),
+                )
+                Text(
+                    "Glisser à droite juste après un effacement remet le mot effacé.",
+                    style = MaterialTheme.typography.bodySmall,
+                )
             }
-            if (preview >= 1f) Row(
-                Modifier.fillMaxWidth().background(barColor).height(preview.roundToInt().dp),
-                horizontalArrangement = Arrangement.SpaceEvenly,
-                verticalAlignment = Alignment.CenterVertically,
-            ) {
-                val fs = (preview * 0.68f).sp
-                Text("salur", color = Color.Gray, fontSize = fs)
-                Text("salut", color = Color.White, fontSize = fs)
-                Text("salir", color = Color.Gray, fontSize = fs)
+            FleksySection("🧰", "Barre d'outils", FleksyPalette.appearance, "Aperçu en direct ci-dessous") {
+                // aperçu : la barre des chiffres
+                Row(
+                    Modifier.fillMaxWidth().clip(RoundedCornerShape(8.dp)).background(barColor).height((40 * height).dp),
+                    horizontalArrangement = Arrangement.SpaceEvenly,
+                    verticalAlignment = Alignment.CenterVertically,
+                ) {
+                    "1234567890".forEach { Text(it.toString(), color = Color.White, fontSize = (20 * text).sp) }
+                }
+                if (preview >= 1f) Row(
+                    Modifier.fillMaxWidth().background(barColor).height(preview.roundToInt().dp),
+                    horizontalArrangement = Arrangement.SpaceEvenly,
+                    verticalAlignment = Alignment.CenterVertically,
+                ) {
+                    val fs = (preview * 0.68f).sp
+                    Text("salur", color = Color.Gray, fontSize = fs)
+                    Text("salut", color = Color.White, fontSize = fs)
+                    Text("salir", color = Color.Gray, fontSize = fs)
+                }
+                Text(
+                    "q  w  e  r  t  z  u  i  o  p",
+                    color = Color.White, fontSize = 20.sp,
+                    modifier = Modifier.fillMaxWidth().background(barColor).padding(vertical = 10.dp),
+                    textAlign = androidx.compose.ui.text.style.TextAlign.Center,
+                )
+                SectionGap()
+                Text("Hauteur de la barre : ${(height * 100).roundToInt()} %", style = MaterialTheme.typography.titleMedium)
+                Slider(
+                    value = height,
+                    onValueChange = { height = it },
+                    onValueChangeFinished = { FleksyToolbarSizes.setHeightScale(ctx, height) },
+                    valueRange = FleksyToolbarSizes.MIN_SCALE..FleksyToolbarSizes.MAX_SCALE,
+                )
+
+                Spacer(Modifier.height(16.dp))
+                Text("Taille du texte : ${(text * 100).roundToInt()} %", style = MaterialTheme.typography.titleMedium)
+                Slider(
+                    value = text,
+                    onValueChange = { text = it },
+                    onValueChangeFinished = { FleksyToolbarSizes.setTextScale(ctx, text) },
+                    valueRange = FleksyToolbarSizes.MIN_SCALE..FleksyToolbarSizes.MAX_SCALE,
+                )
+
+                Spacer(Modifier.height(16.dp))
+                Text(
+                    if (preview < 1f) "Ligne d'aperçu des mots : masquée"
+                    else "Ligne d'aperçu des mots : ${preview.roundToInt()} dp",
+                    style = MaterialTheme.typography.titleMedium,
+                )
+                Slider(
+                    value = preview,
+                    onValueChange = { preview = it.roundToInt().toFloat() },
+                    onValueChangeFinished = { FleksyToolbarSizes.setPreviewHeight(ctx, preview.roundToInt()) },
+                    valueRange = 0f..FleksyToolbarSizes.PREVIEW_HEIGHT_MAX.toFloat(),
+                )
+                Text("Tout à gauche : ligne masquée.", style = MaterialTheme.typography.bodySmall)
             }
-            Text(
-                "q  w  e  r  t  z  u  i  o  p",
-                color = Color.White, fontSize = 20.sp,
-                modifier = Modifier.fillMaxWidth().background(barColor).padding(vertical = 10.dp),
-                textAlign = androidx.compose.ui.text.style.TextAlign.Center,
-            )
-
-            Spacer(Modifier.height(24.dp))
-            Text("Gestes sur les lettres", style = MaterialTheme.typography.titleLarge)
-            Spacer(Modifier.height(8.dp))
-            Text("Durée maximale d'un glissement : ${swipeDuration.roundToInt()} ms", style = MaterialTheme.typography.titleMedium)
-            Slider(
-                value = swipeDuration,
-                onValueChange = { swipeDuration = (it / 25f).roundToInt() * 25f },
-                onValueChangeFinished = { FleksySwipeSettings.setMaxDuration(ctx, swipeDuration.roundToInt()) },
-                valueRange = FleksySwipeSettings.MAX_DURATION_MIN.toFloat()..FleksySwipeSettings.MAX_DURATION_MAX.toFloat(),
-            )
-            Text(
-                "Un doigt qui glisse plus lentement tape la lettre au lieu de faire un espace ou d'effacer. " +
-                    "Plus bas : moins de faux gestes, mais il faut glisser vite.",
-                style = MaterialTheme.typography.bodySmall,
-            )
-            Spacer(Modifier.height(8.dp))
-            Text(
-                "Distance minimale : ${swipeDistance.roundToInt()} dp " +
-                    "(effacer : ${(swipeDistance * FleksySwipeSettings.LEFT_DISTANCE_FACTOR).roundToInt()} dp)",
-                style = MaterialTheme.typography.titleMedium,
-            )
-            Slider(
-                value = swipeDistance,
-                onValueChange = { swipeDistance = it.roundToInt().toFloat() },
-                onValueChangeFinished = { FleksySwipeSettings.setMinDistance(ctx, swipeDistance.roundToInt()) },
-                valueRange = FleksySwipeSettings.MIN_DISTANCE_MIN.toFloat()..FleksySwipeSettings.MIN_DISTANCE_MAX.toFloat(),
-            )
-            Text(
-                "Glisser à droite juste après un effacement remet le mot effacé.",
-                style = MaterialTheme.typography.bodySmall,
-            )
-
-            Spacer(Modifier.height(24.dp))
-            Text("Barre d'outils", style = MaterialTheme.typography.titleLarge)
-            Spacer(Modifier.height(8.dp))
-            Text("Hauteur de la barre : ${(height * 100).roundToInt()} %", style = MaterialTheme.typography.titleMedium)
-            Slider(
-                value = height,
-                onValueChange = { height = it },
-                onValueChangeFinished = { FleksyToolbarSizes.setHeightScale(ctx, height) },
-                valueRange = FleksyToolbarSizes.MIN_SCALE..FleksyToolbarSizes.MAX_SCALE,
-            )
-
-            Spacer(Modifier.height(16.dp))
-            Text("Taille du texte : ${(text * 100).roundToInt()} %", style = MaterialTheme.typography.titleMedium)
-            Slider(
-                value = text,
-                onValueChange = { text = it },
-                onValueChangeFinished = { FleksyToolbarSizes.setTextScale(ctx, text) },
-                valueRange = FleksyToolbarSizes.MIN_SCALE..FleksyToolbarSizes.MAX_SCALE,
-            )
-
-            Spacer(Modifier.height(16.dp))
-            Text(
-                if (preview < 1f) "Ligne d'aperçu des mots : masquée"
-                else "Ligne d'aperçu des mots : ${preview.roundToInt()} dp",
-                style = MaterialTheme.typography.titleMedium,
-            )
-            Slider(
-                value = preview,
-                onValueChange = { preview = it.roundToInt().toFloat() },
-                onValueChangeFinished = { FleksyToolbarSizes.setPreviewHeight(ctx, preview.roundToInt()) },
-                valueRange = 0f..FleksyToolbarSizes.PREVIEW_HEIGHT_MAX.toFloat(),
-            )
-            Text("Tout à gauche : ligne masquée.", style = MaterialTheme.typography.bodySmall)
-
-            Spacer(Modifier.height(24.dp))
-            Text("Appui long", style = MaterialTheme.typography.titleLarge)
-            Spacer(Modifier.height(8.dp))
-            Text("Délai avant les symboles : ${symbolsDelay.roundToInt()} ms", style = MaterialTheme.typography.titleMedium)
-            Slider(
-                value = symbolsDelay,
-                onValueChange = { symbolsDelay = (it / 50f).roundToInt() * 50f },
-                onValueChangeFinished = { prefs.edit { putInt(Settings.PREF_KEY_LONGPRESS_TIMEOUT, symbolsDelay.roundToInt()) } },
-                valueRange = 150f..1500f,
-            )
-            Text(
-                "Puis, doigt immobile, délai avant les lettres spéciales : ${accentDelay.roundToInt()} ms",
-                style = MaterialTheme.typography.titleMedium,
-            )
-            Slider(
-                value = accentDelay,
-                onValueChange = { accentDelay = (it / 50f).roundToInt() * 50f },
-                onValueChangeFinished = { FleksyToolbarSizes.setAccentDelay(ctx, accentDelay.roundToInt()) },
-                valueRange = 150f..2000f,
-            )
+            FleksySection("⏱️", "Appui long", FleksyPalette.general, "Symboles, puis lettres spéciales (é, ç…)") {
+                Text("Délai avant les symboles : ${symbolsDelay.roundToInt()} ms", style = MaterialTheme.typography.titleMedium)
+                Slider(
+                    value = symbolsDelay,
+                    onValueChange = { symbolsDelay = (it / 50f).roundToInt() * 50f },
+                    onValueChangeFinished = { prefs.edit { putInt(Settings.PREF_KEY_LONGPRESS_TIMEOUT, symbolsDelay.roundToInt()) } },
+                    valueRange = 150f..1500f,
+                )
+                Text(
+                    "Puis, doigt immobile, délai avant les lettres spéciales : ${accentDelay.roundToInt()} ms",
+                    style = MaterialTheme.typography.titleMedium,
+                )
+                Slider(
+                    value = accentDelay,
+                    onValueChange = { accentDelay = (it / 50f).roundToInt() * 50f },
+                    onValueChangeFinished = { FleksyToolbarSizes.setAccentDelay(ctx, accentDelay.roundToInt()) },
+                    valueRange = 150f..2000f,
+                )
+            }
 
             Spacer(Modifier.height(16.dp))
             OutlinedButton(onClick = {

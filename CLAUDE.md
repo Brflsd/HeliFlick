@@ -42,10 +42,11 @@ Toutes les modifications sont commentées en français (« Fleksy » / « HeliFl
 | `latin/suggestions/FleksyToolbarSizes.kt` | Hauteur de la barre, taille du texte, hauteur de la ligne d'aperçu (16 dp par défaut, 0 = masquée), délai avant les lettres spéciales. |
 | `latin/LatinIME.java` | `onComputeInsets` compte la ligne d'aperçu, pour que le clavier ne recouvre pas le texte. |
 | `settings/screens/Fleksy*Screen.kt`, `KeyboardTestField.kt` | Écrans de réglage : Couleurs, Barre d'outils et appui long, Raccourcis texte. Champ d'essai du clavier en direct. |
+| `settings/FleksySettingsUi.kt`, `screens/MainSettingsScreen.kt`, `screens/FleksyGesturesHelpScreen.kt`, `preferences/Preference.kt` (`PreferenceCategory`) | Réglages lisibles : accueil en 4 chapitres colorés (Gestes et frappe, Langues et correction, Apparence, Général) avec pastilles emoji, page d'aide illustrée (`res/drawable-nodpi/fleksy_help_*.png`, copies de `docs/images/`), sections en cartes (`FleksySection`), titres de section HeliBoard en bandeau coloré. |
 | `latin/settings/Defaults.kt` | Valeurs par défaut HeliFlick : appui long 500 ms, barre d'outils affichée automatiquement, toujours afficher les suggestions, correction automatique avancée. |
 
 ## État actuel et prochaines étapes
-Dernière version publiée : **1.2544** (moins de faux gestes). Les issues du dépôt sont activées (8.12.2026) pour que la synchronisation HeliBoard puisse signaler ses conflits ; **la fusion HeliBoard échoue depuis novembre 2026** (conflits README, build.gradle.kts, LatinIME, SettingsValues, main_keyboard_frame.xml ; KeyboardSwitcher.java supprimé en amont) : à faire à la main.
+Dernière version publiée : **1.2545** (calibration du toucher ; 1.2544 : moins de faux gestes). Les issues du dépôt sont activées (8.12.2026) pour que la synchronisation HeliBoard puisse signaler ses conflits ; **la fusion HeliBoard échoue depuis novembre 2026** (conflits README, build.gradle.kts, LatinIME, SettingsValues, main_keyboard_frame.xml ; KeyboardSwitcher.java supprimé en amont) : à faire à la main.
 
 Steven signale **des erreurs de frappe** qui le gênent. Un retour ergonomique a été rédigé à partir d'études (Palin 2019, Henze 2011, Azenkot & Zhai 2012, Gunawardana 2010, Hoggan 2008, Material 48 dp). Priorités proposées :
 1. **Faux gestes** : un toucher lent est pris pour un glissement (espace, ou mot effacé).

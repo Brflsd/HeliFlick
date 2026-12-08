@@ -14,10 +14,10 @@ android {
         applicationId = "io.github.brflsd.heliflick"
         minSdk = 21
         targetSdk = 37
-        // numéro de compilation GitHub : version HeliFlick 1.<n>, basée sur HeliBoard 4.2-beta1
+        // numéro de compilation GitHub : version HeliFlick 1.<n>, basée sur HeliBoard 4.3-beta2
         val heliFlickBuild = (project.findProperty("heliFlickBuild") as String?)?.toIntOrNull() ?: 0
         versionCode = 100000 + heliFlickBuild
-        versionName = "1.$heliFlickBuild (HeliBoard 4.2-beta1)"
+        versionName = "1.$heliFlickBuild (HeliBoard 4.3-beta2)"
         ndk {
             abiFilters.clear()
             abiFilters.addAll(listOf("armeabi-v7a", "arm64-v8a", "x86", "x86_64"))
@@ -69,7 +69,7 @@ android {
             isJniDebuggable = false
             signingConfig = signingConfigs.getByName("debug")
             applicationIdSuffix = ".debug"
-            isDefault = true
+            //isDefault = true // would be nice as default, but breaks unit test handling in Android Studio
         }
 
         androidComponents.onVariants { variant: ApplicationVariant ->

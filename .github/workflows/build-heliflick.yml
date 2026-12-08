@@ -2,8 +2,12 @@ name: Compiler et publier HeliFlick
 
 # Compile l'APK signée à chaque modification de la branche principale (ou à la demande),
 # puis la publie comme « Release » GitHub : lien direct pour les utilisateurs.
+# Pour une demande de fusion (PR), elle compile seulement : l'APK est jointe au run, rien n'est publié.
 on:
   push:
+    branches: [ main ]
+    paths-ignore: [ '**.md', 'docs/**' ]
+  pull_request:
     branches: [ main ]
     paths-ignore: [ '**.md', 'docs/**' ]
   workflow_dispatch:
@@ -12,7 +16,7 @@ permissions:
   contents: write
 
 concurrency:
-  group: build-heliflick
+  group: build-heliflick-${{ github.event_name == 'pull_request' && github.head_ref || 'main' }}
   cancel-in-progress: false
 
 jobs:
@@ -76,7 +80,15 @@ jobs:
           cp "$APK" "HeliFlick-1.$BUILD_NUMBER.apk"
           rm -f "$RUNNER_TEMP/heliflick.keystore"
 
+      - name: APK d'essai de la PR (non publiée)
+        if: github.event_name == 'pull_request'
+        uses: actions/upload-artifact@v4
+        with:
+          name: HeliFlick-essai-PR-${{ github.event.number }}
+          path: HeliFlick-1.*.apk
+
       - name: Publier la version
+        if: github.event_name != 'pull_request'
         env:
           GH_TOKEN: ${{ github.token }}
         run: |

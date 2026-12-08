@@ -4,7 +4,10 @@ package helium314.keyboard.keyboard
 import android.content.Context
 import androidx.core.content.edit
 import helium314.keyboard.keyboard.internal.keyboard_parser.floris.KeyCode
-import helium314.keyboard.latin.SuggestedWords
+import helium314.keyboard.latin.InputStyle
+import helium314.keyboard.latin.suggestions.PunctuationSuggestions
+import helium314.keyboard.latin.suggestions.SuggestedWordInfo
+import helium314.keyboard.latin.suggestions.SuggestedWords
 import helium314.keyboard.latin.common.Constants
 import helium314.keyboard.latin.RichInputMethodManager
 import helium314.keyboard.latin.inputlogic.InputLogic
@@ -225,19 +228,19 @@ class FleksyGestures(
      */
     private fun collectCandidates(typed: String, refreshIfStale: Boolean): List<String> {
         var suggestions = inputLogic.mSuggestedWords
-        if (refreshIfStale && suggestions.mTypedWordInfo?.mWord != typed && inputLogic.isComposingWordForFleksy) {
+        if (refreshIfStale && suggestions.typedWordInfo?.word != typed && inputLogic.isComposingWordForFleksy) {
             // les suggestions sont calculées en arrière-plan ; si on va plus vite qu'elles, on les calcule tout de suite
-            inputLogic.performUpdateSuggestionStripSync(Settings.getValues(), SuggestedWords.INPUT_STYLE_TYPING)
+            inputLogic.performUpdateSuggestionStripSync(Settings.getValues(), InputStyle.TYPING)
             suggestions = inputLogic.mSuggestedWords
         }
-        if (suggestions.isPunctuationSuggestions || suggestions.mTypedWordInfo?.mWord != typed)
+        if (suggestions is PunctuationSuggestions || suggestions.typedWordInfo?.word != typed)
             return listOf(typed) // suggestions périmées ou absentes
         val words = LinkedHashSet<String>()
         words.add(typed)
-        for (i in 0 until suggestions.size()) {
+        for (i in 0 until suggestions.size) {
             val info = suggestions.getInfo(i)
-            if (info.isKindOf(SuggestedWords.SuggestedWordInfo.KIND_PREDICTION)) continue
-            if (info.mWord.isNotEmpty()) words.add(info.mWord)
+            if (info.isKindOf(SuggestedWordInfo.KIND_PREDICTION)) continue
+            if (info.word.isNotEmpty()) words.add(info.word)
             if (words.size >= MAX_CANDIDATES) break
         }
         return words.toList()
